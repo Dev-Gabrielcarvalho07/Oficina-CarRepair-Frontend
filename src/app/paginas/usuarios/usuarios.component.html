@@ -1,0 +1,59 @@
+<section class="pagina">
+  <h1>Usuários</h1>
+
+  <form #formUsuario="ngForm" class="formulario" (ngSubmit)="salvarUsuario(formUsuario)">
+    <label>
+      Nome
+      <input name="nome" [(ngModel)]="novoUsuario.nome" required minlength="3" maxlength="120" />
+    </label>
+
+    <label>
+      Login
+      <input name="login" [(ngModel)]="novoUsuario.login" required maxlength="60" placeholder="Login único" />
+    </label>
+
+    <label>
+      E-mail
+      <input type="email" name="email" [(ngModel)]="novoUsuario.email" required maxlength="120" placeholder="E-mail único" />
+    </label>
+
+    <label>
+      Perfil
+      <select name="perfil" [(ngModel)]="novoUsuario.perfil" required>
+        <option value="administrativo">Administrativo</option>
+        <option value="atendente">Atendente</option>
+        <option value="gestor">Gestor</option>
+      </select>
+    </label>
+
+    <label>
+      Senha
+      <input type="password" name="senha" [(ngModel)]="novoUsuario.senha" required minlength="6" placeholder="Mínimo 6 caracteres" />
+    </label>
+
+    <ul class="erros" *ngIf="errosFormulario.length">
+      <li *ngFor="let erro of errosFormulario">{{ erro }}</li>
+    </ul>
+
+    <button type="submit">Adicionar usuário</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Nome</th>
+        <th>Login</th>
+        <th>E-mail</th>
+        <th>Perfil</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let usuario of usuarios">
+        <td>{{ usuario.nome }}</td>
+        <td>{{ usuario.login }}</td>
+        <td>{{ usuario.email }}</td>
+        <td>{{ usuario.perfil }}</td>
+      </tr>
+    </tbody>
+  </table>
+</section>

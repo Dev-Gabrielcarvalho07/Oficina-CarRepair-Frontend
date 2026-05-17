@@ -1,0 +1,44 @@
+﻿# Dependencies
+/node_modules
+
+# Build outputs
+/dist
+/tmp
+/out-tsc
+/bazel-out
+
+# Angular cache
+/.angular/cache
+.angular/
+
+# IDEs
+.vscode/
+.idea/
+*.iml
+
+# System
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environments
+.env
+.env.local
+
+# TypeScript
+*.tsbuildinfo
+
+# Claude Code / Extension (local config)
+.claude/
+.claude-flow/
+CLAUDE.md
+
+# Python cache (caso entre por algum tooling)
+__pycache__/
+*.pyc
+
+# OS
+desktop.ini
