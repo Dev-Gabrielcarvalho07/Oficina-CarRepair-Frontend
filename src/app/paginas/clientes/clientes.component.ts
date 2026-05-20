@@ -5,17 +5,22 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { somenteDigitos, validarCpfBasico, validarTelefoneBasico } from '../../core/validacoes/campos.util';
 import { Cliente } from '../../modelos/cliente';
 import { ClientesService } from '../../services/dominios/clientes.service';
+import { CpfPipe } from '../../shared/pipes/cpf.pipe';
 import { MensagemService } from '../../shared/mensagens/mensagem.service';
+import { TelefonePipe } from '../../shared/pipes/telefone.pipe';
 
 @Component({
   selector: 'app-clientes',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CpfPipe, TelefonePipe],
   templateUrl: './clientes.component.html',
   styleUrl: './clientes.component.css'
 })
 export class ClientesComponent implements OnInit {
   clientes: Cliente[] = [];
   errosFormulario: string[] = [];
+
+  modoEdicao = false;
+  idEditando: string | null = null;
 
   novoCliente: Omit<Cliente, 'id'> = {
     nome: '',
@@ -29,10 +34,40 @@ export class ClientesComponent implements OnInit {
     private readonly mensagemService: MensagemService
   ) {}
 
-
-  
   ngOnInit(): void {
     this.carregarClientes();
+  }
+
+  editar(cliente: Cliente): void {
+    this.modoEdicao = true;
+    this.idEditando = cliente.id;
+    this.novoCliente = {
+      nome: cliente.nome,
+      cpf: cliente.cpf,
+      telefone: cliente.telefone,
+      email: cliente.email
+    };
+  }
+
+  cancelarEdicao(): void {
+    this.modoEdicao = false;
+    this.idEditando = null;
+    this.novoCliente = { nome: '', cpf: '', telefone: '', email: '' };
+    this.errosFormulario = [];
+  }
+
+  excluir(cliente: Cliente): void {
+    if (!confirm(`Tem certeza que deseja excluir ${cliente.nome}?`)) return;
+
+    this.clientesService.remover(cliente.id).subscribe({
+      next: () => {
+        this.mensagemService.sucesso('Cliente excluído com sucesso.');
+        this.carregarClientes();
+      },
+      error: () => {
+        this.mensagemService.erro('Não foi possível excluir o cliente.');
+      }
+    });
   }
 
   salvarCliente(form: NgForm): void {
@@ -49,10 +84,20 @@ export class ClientesComponent implements OnInit {
       telefone: somenteDigitos(this.novoCliente.telefone)
     };
 
-    this.clientesService.adicionar(clienteParaSalvar).subscribe({
+    const acao = this.modoEdicao && this.idEditando
+      ? this.clientesService.atualizar(this.idEditando, clienteParaSalvar)
+      : this.clientesService.adicionar(clienteParaSalvar);
+
+    acao.subscribe({
       next: () => {
-        this.mensagemService.sucesso('Cliente salvo com sucesso.');
+        this.mensagemService.sucesso(
+          this.modoEdicao ? 'Cliente atualizado com sucesso.' : 'Cliente salvo com sucesso.'
+        );
+        this.modoEdicao = false;
+        this.idEditando = null;
         form.resetForm({ nome: '', cpf: '', telefone: '', email: '' });
+        this.novoCliente = { nome: '', cpf: '', telefone: '', email: '' };
+        this.errosFormulario = [];
         this.carregarClientes();
       },
       error: () => {

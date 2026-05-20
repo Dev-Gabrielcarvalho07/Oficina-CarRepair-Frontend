@@ -1,9 +1,9 @@
 export interface Veiculo {
-  id: string;
+  id?: string;
   clienteId: string;
   placa: string;
   modelo: string;
   marca: string;
-  ano: number;
+  ano: number | null;
   quilometragem: number | null;
 }

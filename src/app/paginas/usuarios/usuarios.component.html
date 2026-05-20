@@ -26,7 +26,7 @@
       </select>
     </label>
 
-    <label>
+    <label *ngIf="!modoEdicao">
       Senha
       <input type="password" name="senha" [(ngModel)]="novoUsuario.senha" required minlength="6" placeholder="Mínimo 6 caracteres" />
     </label>
@@ -35,7 +35,8 @@
       <li *ngFor="let erro of errosFormulario">{{ erro }}</li>
     </ul>
 
-    <button type="submit">Adicionar usuário</button>
+    <button type="submit">{{ modoEdicao ? 'Salvar alterações' : 'Adicionar usuário' }}</button>
+    <button *ngIf="modoEdicao" type="button" (click)="cancelarEdicao()">Cancelar edição</button>
   </form>
 
   <table>
@@ -45,6 +46,7 @@
         <th>Login</th>
         <th>E-mail</th>
         <th>Perfil</th>
+        <th>Ações</th>
       </tr>
     </thead>
     <tbody>
@@ -53,6 +55,10 @@
         <td>{{ usuario.login }}</td>
         <td>{{ usuario.email }}</td>
         <td>{{ usuario.perfil }}</td>
+        <td>
+          <button type="button" (click)="editar(usuario)" title="Editar">✏️</button>
+          <button type="button" (click)="excluir(usuario)" title="Excluir">🗑️</button>
+        </td>
       </tr>
     </tbody>
   </table>

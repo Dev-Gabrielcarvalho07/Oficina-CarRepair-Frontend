@@ -20,7 +20,10 @@ export class VeiculosComponent implements OnInit {
   veiculos: Veiculo[] = [];
   errosFormulario: string[] = [];
 
-  novoVeiculo: Omit<Veiculo, 'id'> = this.criarVeiculoVazio();
+  modoEdicao = false;
+  idEditando: string | null = null;
+
+  novoVeiculo: Veiculo = this.criarVeiculoVazio();
 
   constructor(
     private readonly clientesService: ClientesService,
@@ -33,6 +36,34 @@ export class VeiculosComponent implements OnInit {
     this.carregarVeiculos();
   }
 
+  editar(veiculo: Veiculo): void {
+    this.modoEdicao = true;
+    this.idEditando = veiculo.id ?? null;
+    this.novoVeiculo = { ...veiculo };
+  }
+
+  cancelarEdicao(): void {
+    this.modoEdicao = false;
+    this.idEditando = null;
+    this.novoVeiculo = this.criarVeiculoVazio();
+    this.errosFormulario = [];
+  }
+
+  excluir(veiculo: Veiculo): void {
+    const identificador = veiculo.placa ?? 'este veículo';
+    if (!confirm(`Tem certeza que deseja excluir o veículo ${identificador}?`)) return;
+
+    this.veiculosService.remover(veiculo.id!).subscribe({
+      next: () => {
+        this.mensagemService.sucesso('Veículo excluído com sucesso.');
+        this.carregarVeiculos();
+      },
+      error: () => {
+        this.mensagemService.erro('Não foi possível excluir o veículo.');
+      }
+    });
+  }
+
   salvarVeiculo(form: NgForm): void {
     this.errosFormulario = this.validarFormulario();
 
@@ -41,15 +72,24 @@ export class VeiculosComponent implements OnInit {
       return;
     }
 
-    const veiculoParaSalvar: Omit<Veiculo, 'id'> = {
+    const payload = {
       ...this.novoVeiculo,
       placa: this.novoVeiculo.placa.replace(/-/g, '').toUpperCase()
     };
 
-    this.veiculosService.adicionar(veiculoParaSalvar).subscribe({
+    const acao = this.modoEdicao && this.idEditando
+      ? this.veiculosService.atualizar(this.idEditando, payload)
+      : this.veiculosService.adicionar(payload);
+
+    acao.subscribe({
       next: () => {
-        this.mensagemService.sucesso('Veículo salvo com sucesso.');
+        this.mensagemService.sucesso(
+          this.modoEdicao ? 'Veículo atualizado com sucesso.' : 'Veículo salvo com sucesso.'
+        );
+        this.modoEdicao = false;
+        this.idEditando = null;
         form.resetForm(this.criarVeiculoVazio());
+        this.novoVeiculo = this.criarVeiculoVazio();
         this.carregarVeiculos();
       },
       error: () => {
@@ -104,7 +144,7 @@ export class VeiculosComponent implements OnInit {
       erros.push('Informe a marca do veículo.');
     }
 
-    if (this.novoVeiculo.ano < 1950 || this.novoVeiculo.ano > anoAtual) {
+    if (this.novoVeiculo.ano === null || this.novoVeiculo.ano < 1950 || this.novoVeiculo.ano > anoAtual) {
       erros.push(`Informe um ano entre 1950 e ${anoAtual}.`);
     }
 
@@ -115,7 +155,7 @@ export class VeiculosComponent implements OnInit {
     return erros;
   }
 
-  private criarVeiculoVazio(): Omit<Veiculo, 'id'> {
+  private criarVeiculoVazio(): Veiculo {
     return {
       clienteId: '',
       placa: '',

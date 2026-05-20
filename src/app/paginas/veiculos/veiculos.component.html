@@ -41,7 +41,8 @@
       <li *ngFor="let erro of errosFormulario">{{ erro }}</li>
     </ul>
 
-    <button type="submit">Adicionar veículo</button>
+    <button type="submit">{{ modoEdicao ? 'Salvar alterações' : 'Adicionar veículo' }}</button>
+    <button *ngIf="modoEdicao" type="button" (click)="cancelarEdicao()">Cancelar edição</button>
   </form>
 
   <table>
@@ -53,6 +54,7 @@
         <th>Marca</th>
         <th>Ano</th>
         <th>Quilometragem</th>
+        <th>Ações</th>
       </tr>
     </thead>
     <tbody>
@@ -62,7 +64,11 @@
         <td>{{ veiculo.modelo }}</td>
         <td>{{ veiculo.marca }}</td>
         <td>{{ veiculo.ano }}</td>
-        <td>{{ veiculo.quilometragem }}</td>
+        <td>{{ veiculo.quilometragem | number:'1.0-0' }} Km</td>
+        <td>
+          <button type="button" (click)="editar(veiculo)" title="Editar">✏️</button>
+          <button type="button" (click)="excluir(veiculo)" title="Excluir">🗑️</button>
+        </td>
       </tr>
     </tbody>
   </table>

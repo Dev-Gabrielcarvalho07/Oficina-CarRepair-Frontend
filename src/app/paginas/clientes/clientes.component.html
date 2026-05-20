@@ -26,7 +26,8 @@
       <li *ngFor="let erro of errosFormulario">{{ erro }}</li>
     </ul>
 
-    <button type="submit">Adicionar cliente</button>
+    <button type="submit">{{ modoEdicao ? 'Salvar alterações' : 'Adicionar cliente' }}</button>
+    <button *ngIf="modoEdicao" type="button" (click)="cancelarEdicao()">Cancelar edição</button>
   </form>
 
   <table>
@@ -36,14 +37,19 @@
         <th>CPF</th>
         <th>Telefone</th>
         <th>Email</th>
+        <th>Ações</th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let cliente of clientes">
         <td>{{ cliente.nome }}</td>
-        <td>{{ cliente.cpf }}</td>
-        <td>{{ cliente.telefone }}</td>
+        <td>{{ cliente.cpf | cpf }}</td>
+        <td>{{ cliente.telefone | telefone }}</td>
         <td>{{ cliente.email }}</td>
+        <td>
+          <button type="button" (click)="editar(cliente)" title="Editar">✏️</button>
+          <button type="button" (click)="excluir(cliente)" title="Excluir">🗑️</button>
+        </td>
       </tr>
     </tbody>
   </table>

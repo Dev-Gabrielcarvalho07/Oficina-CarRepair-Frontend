@@ -25,6 +25,9 @@ export class UsuariosComponent implements OnInit {
   usuarios: Usuario[] = [];
   errosFormulario: string[] = [];
 
+  modoEdicao = false;
+  idEditando: string | null = null;
+
   novoUsuario: UsuarioForm = this.criarUsuarioVazio();
 
   constructor(
@@ -36,6 +39,39 @@ export class UsuariosComponent implements OnInit {
     this.carregarUsuarios();
   }
 
+  editar(usuario: Usuario): void {
+    this.modoEdicao = true;
+    this.idEditando = usuario.id;
+    this.novoUsuario = {
+      nome: usuario.nome,
+      login: usuario.login,
+      email: usuario.email,
+      perfil: usuario.perfil,
+      senha: ''
+    };
+  }
+
+  cancelarEdicao(): void {
+    this.modoEdicao = false;
+    this.idEditando = null;
+    this.novoUsuario = this.criarUsuarioVazio();
+    this.errosFormulario = [];
+  }
+
+  excluir(usuario: Usuario): void {
+    if (!confirm(`Tem certeza que deseja excluir ${usuario.nome}?`)) return;
+
+    this.usuariosService.remover(usuario.id).subscribe({
+      next: () => {
+        this.mensagemService.sucesso('Usuário excluído com sucesso.');
+        this.carregarUsuarios();
+      },
+      error: () => {
+        this.mensagemService.erro('Não foi possível excluir o usuário.');
+      }
+    });
+  }
+
   salvarUsuario(form: NgForm): void {
     this.errosFormulario = this.validarFormulario();
 
@@ -44,10 +80,25 @@ export class UsuariosComponent implements OnInit {
       return;
     }
 
-    this.usuariosService.adicionar(this.novoUsuario).subscribe({
+    const acao = this.modoEdicao && this.idEditando
+      ? this.usuariosService.atualizar(this.idEditando, {
+          nome: this.novoUsuario.nome,
+          login: this.novoUsuario.login,
+          email: this.novoUsuario.email,
+          perfil: this.novoUsuario.perfil
+        })
+      : this.usuariosService.adicionar(this.novoUsuario);
+
+    acao.subscribe({
       next: () => {
-        this.mensagemService.sucesso('Usuário salvo com sucesso.');
+        this.mensagemService.sucesso(
+          this.modoEdicao ? 'Usuário atualizado com sucesso.' : 'Usuário salvo com sucesso.'
+        );
+        this.modoEdicao = false;
+        this.idEditando = null;
         form.resetForm(this.criarUsuarioVazio());
+        this.novoUsuario = this.criarUsuarioVazio();
+        this.errosFormulario = [];
         this.carregarUsuarios();
       },
       error: () => {
@@ -86,7 +137,7 @@ export class UsuariosComponent implements OnInit {
       erros.push('Selecione o perfil do usuário.');
     }
 
-    if (!this.novoUsuario.senha || this.novoUsuario.senha.length < 6) {
+    if (!this.modoEdicao && (!this.novoUsuario.senha || this.novoUsuario.senha.length < 6)) {
       erros.push('A senha deve ter pelo menos 6 caracteres.');
     }
 

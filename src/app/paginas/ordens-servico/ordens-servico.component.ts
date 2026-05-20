@@ -25,21 +25,18 @@ export class OrdensServicoComponent implements OnInit {
   clientes: Cliente[] = [];
   usuarios: Usuario[] = [];
   veiculos: Veiculo[] = [];
+  veiculosFiltrados: Veiculo[] = [];
   mecanicos: Mecanico[] = [];
   ordensServico: OrdemServico[] = [];
   errosFormulario: string[] = [];
 
-  novaOrdem: Omit<OrdemServico, 'id'> = {
-    clienteId: '',
-    veiculoId: '',
-    usuarioResponsavelId: '',
-    mecanicoResponsavelId: '',
-    dataAbertura: new Date().toISOString().slice(0, 10),
-    status: 'aberta',
-    descricaoProblema: '',
-    servicosExecutados: [],
-    pecasAplicadas: []
-  };
+  modoEdicao = false;
+  idEditando: string | null = null;
+
+  novaOrdem: Omit<OrdemServico, 'id'> = this.criarOrdemVazia();
+
+  novoServicoHoras: number | null = null;
+  novoServicoMinutos: number | null = null;
 
   novoServico: ServicoExecutado = {
     descricao: '',
@@ -77,6 +74,7 @@ export class OrdensServicoComponent implements OnInit {
         this.usuarios = usuarios.content ?? usuarios;
         this.veiculos = veiculos.content ?? veiculos;
         this.mecanicos = mecanicos.content ?? mecanicos;
+        this.veiculosFiltrados = [...this.veiculos];
       },
       error: () => {
         this.mensagemService.erro('Falha ao carregar dados de apoio para ordens de serviço.');
@@ -86,18 +84,69 @@ export class OrdensServicoComponent implements OnInit {
     this.carregarOrdens();
   }
 
+  onClienteChange(): void {
+    this.novaOrdem.veiculoId = '';
+    this.veiculosFiltrados = this.novaOrdem.clienteId
+      ? this.veiculos.filter((v) => v.clienteId === this.novaOrdem.clienteId)
+      : [...this.veiculos];
+  }
+
+  editar(ordem: OrdemServico): void {
+    this.modoEdicao = true;
+    this.idEditando = ordem.id;
+    const { id: _, ...ordemSemId } = ordem;
+    this.novaOrdem = {
+      ...ordemSemId,
+      dataAbertura: ordemSemId.dataAbertura
+        ? new Date(ordemSemId.dataAbertura as any).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10)
+    };
+    this.servicosTemp = [...(ordem.servicosExecutados ?? [])];
+    this.pecasTemp = [...(ordem.pecasAplicadas ?? [])];
+  }
+
+  cancelarEdicao(): void {
+    this.modoEdicao = false;
+    this.idEditando = null;
+    this.novaOrdem = this.criarOrdemVazia();
+    this.servicosTemp = [];
+    this.pecasTemp = [];
+    this.errosFormulario = [];
+    this.veiculosFiltrados = [...this.veiculos];
+  }
+
+  excluir(ordem: OrdemServico): void {
+    if (!confirm(`Tem certeza que deseja excluir a OS #${ordem.id}?`)) return;
+
+    this.ordensServicoService.remover(ordem.id).subscribe({
+      next: () => {
+        this.mensagemService.sucesso('Ordem de serviço excluída com sucesso.');
+        this.carregarOrdens();
+      },
+      error: () => {
+        this.mensagemService.erro('Não foi possível excluir a ordem de serviço.');
+      }
+    });
+  }
+
   adicionarServico(): void {
-    if (!this.novoServico.descricao.trim() || !this.novoServico.valor || this.novoServico.valor <= 0 || !this.novoServico.tempoExecucaoHoras || this.novoServico.tempoExecucaoHoras <= 0) {
+    const horas = this.novoServicoHoras ?? 0;
+    const minutos = this.novoServicoMinutos ?? 0;
+    const tempoDecimal = horas + minutos / 60;
+
+    if (!this.novoServico.descricao.trim() || !this.novoServico.valor || this.novoServico.valor <= 0 || tempoDecimal <= 0) {
       this.mensagemService.aviso('Preencha descrição, valor e tempo do serviço antes de adicionar.');
       return;
     }
 
-    this.servicosTemp = [...this.servicosTemp, { ...this.novoServico }];
-    this.novoServico = {
-      descricao: '',
-      valor: null,
-      tempoExecucaoHoras: null
-    };
+    this.servicosTemp = [...this.servicosTemp, { ...this.novoServico, tempoExecucaoHoras: tempoDecimal }];
+    this.novoServico = { descricao: '', valor: null, tempoExecucaoHoras: null };
+    this.novoServicoHoras = null;
+    this.novoServicoMinutos = null;
+  }
+
+  removerServico(index: number): void {
+    this.servicosTemp = this.servicosTemp.filter((_, i) => i !== index);
   }
 
   adicionarPeca(): void {
@@ -114,6 +163,10 @@ export class OrdensServicoComponent implements OnInit {
     };
   }
 
+  removerPeca(index: number): void {
+    this.pecasTemp = this.pecasTemp.filter((_, i) => i !== index);
+  }
+
   salvarOrdemServico(form: NgForm): void {
     this.errosFormulario = this.validarFormulario();
 
@@ -122,31 +175,41 @@ export class OrdensServicoComponent implements OnInit {
       return;
     }
 
-    this.ordensServicoService
-      .adicionar({
-        ...this.novaOrdem,
-        servicosExecutados: [...this.servicosTemp],
-        pecasAplicadas: [...this.pecasTemp]
-      })
-      .subscribe({
-        next: () => {
-          this.mensagemService.sucesso('Ordem de serviço cadastrada com sucesso.');
-          form.resetForm({
-            clienteId: '',
-            veiculoId: '',
-            usuarioResponsavelId: '',
-            mecanicoResponsavelId: '',
-            dataAbertura: new Date().toISOString().slice(0, 10),
-            descricaoProblema: ''
-          });
-          this.servicosTemp = [];
-          this.pecasTemp = [];
-          this.carregarOrdens();
-        },
-        error: () => {
-          this.mensagemService.erro('Não foi possível cadastrar a ordem de serviço no momento.');
-        }
-      });
+    const payload = {
+      ...this.novaOrdem,
+      servicosExecutados: [...this.servicosTemp],
+      pecasAplicadas: [...this.pecasTemp]
+    };
+
+    const acao = this.modoEdicao && this.idEditando
+      ? this.ordensServicoService.atualizar(this.idEditando, payload)
+      : this.ordensServicoService.adicionar(payload);
+
+    acao.subscribe({
+      next: () => {
+        this.mensagemService.sucesso(
+          this.modoEdicao ? 'Ordem de serviço atualizada com sucesso.' : 'Ordem de serviço cadastrada com sucesso.'
+        );
+        this.modoEdicao = false;
+        this.idEditando = null;
+        form.resetForm({
+          clienteId: '',
+          veiculoId: '',
+          usuarioResponsavelId: '',
+          mecanicoResponsavelId: '',
+          dataAbertura: new Date().toISOString().slice(0, 10),
+          descricaoProblema: ''
+        });
+        this.novaOrdem = this.criarOrdemVazia();
+        this.servicosTemp = [];
+        this.pecasTemp = [];
+        this.errosFormulario = [];
+        this.carregarOrdens();
+      },
+      error: () => {
+        this.mensagemService.erro('Não foi possível salvar a ordem de serviço no momento.');
+      }
+    });
   }
 
   nomeCliente(clienteId: string): string {
@@ -160,6 +223,18 @@ export class OrdensServicoComponent implements OnInit {
   dadosVeiculo(veiculoId: string): string {
     const veiculo = this.veiculos.find((item) => item.id === veiculoId);
     return veiculo ? `${veiculo.placa} - ${veiculo.modelo}` : 'Não informado';
+  }
+
+  totalServicos(ordem: OrdemServico): number {
+    return (ordem.servicosExecutados ?? []).reduce((acc, s) => acc + (s.valor ?? 0), 0);
+  }
+
+  totalPecas(ordem: OrdemServico): number {
+    return (ordem.pecasAplicadas ?? []).reduce((acc, p) => acc + (p.quantidade ?? 0) * (p.valorUnitario ?? 0), 0);
+  }
+
+  totalGeral(ordem: OrdemServico): number {
+    return this.totalServicos(ordem) + this.totalPecas(ordem);
   }
 
   private carregarOrdens(): void {
@@ -205,5 +280,28 @@ export class OrdensServicoComponent implements OnInit {
     }
 
     return erros;
+  }
+
+  formatarTempo(horas: number | null): string {
+    if (!horas || horas <= 0) return '0min';
+    const h = Math.floor(horas);
+    const min = Math.round((horas - h) * 60);
+    if (h === 0) return `${min}min`;
+    if (min === 0) return `${h}h`;
+    return `${h}h ${min}min`;
+  }
+
+  private criarOrdemVazia(): Omit<OrdemServico, 'id'> {
+    return {
+      clienteId: '',
+      veiculoId: '',
+      usuarioResponsavelId: '',
+      mecanicoResponsavelId: '',
+      dataAbertura: new Date().toISOString().slice(0, 10),
+      status: 'aberta',
+      descricaoProblema: '',
+      servicosExecutados: [],
+      pecasAplicadas: []
+    };
   }
 }

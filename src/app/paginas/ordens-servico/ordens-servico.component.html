@@ -4,7 +4,7 @@
   <form #formOs="ngForm" class="formulario" (ngSubmit)="salvarOrdemServico(formOs)">
     <label>
       Cliente
-      <select name="clienteId" [(ngModel)]="novaOrdem.clienteId" required>
+      <select name="clienteId" [(ngModel)]="novaOrdem.clienteId" (ngModelChange)="onClienteChange()" required>
         <option [ngValue]="0">Selecione</option>
         <option *ngFor="let cliente of clientes" [ngValue]="cliente.id">{{ cliente.nome }}</option>
       </select>
@@ -14,7 +14,7 @@
       Veículo
       <select name="veiculoId" [(ngModel)]="novaOrdem.veiculoId" required>
         <option [ngValue]="0">Selecione</option>
-        <option *ngFor="let veiculo of veiculos" [ngValue]="veiculo.id">
+        <option *ngFor="let veiculo of veiculosFiltrados" [ngValue]="veiculo.id">
           {{ veiculo.placa }} - {{ veiculo.modelo }}
         </option>
       </select>
@@ -51,12 +51,14 @@
       <div class="linha-inline">
         <input name="servicoDescricao" [(ngModel)]="novoServico.descricao" placeholder="Descrição do serviço" />
         <input name="servicoValor" type="number" [(ngModel)]="novoServico.valor" placeholder="Valor" />
-        <input name="servicoTempo" type="number" [(ngModel)]="novoServico.tempoExecucaoHoras" placeholder="Tempo (h)" />
+        <input name="servicoHoras" type="number" min="0" [(ngModel)]="novoServicoHoras" placeholder="Horas" />
+        <input name="servicoMinutos" type="number" min="0" max="59" [(ngModel)]="novoServicoMinutos" placeholder="Min" />
         <button type="button" (click)="adicionarServico()">Adicionar serviço</button>
       </div>
       <ul>
-        <li *ngFor="let servico of servicosTemp">
-          {{ servico.descricao }} - R$ {{ servico.valor | number: '1.2-2' }} - {{ servico.tempoExecucaoHoras }}h
+        <li *ngFor="let servico of servicosTemp; let i = index">
+          {{ servico.descricao }} - R$ {{ servico.valor | number: '1.2-2' }} - {{ formatarTempo(servico.tempoExecucaoHoras) }}
+          <button type="button" (click)="removerServico(i)" title="Remover">✖</button>
         </li>
       </ul>
     </fieldset>
@@ -70,8 +72,9 @@
         <button type="button" (click)="adicionarPeca()">Adicionar peça</button>
       </div>
       <ul>
-        <li *ngFor="let peca of pecasTemp">
+        <li *ngFor="let peca of pecasTemp; let i = index">
           {{ peca.descricao }} - {{ peca.quantidade }}x - R$ {{ peca.valorUnitario | number: '1.2-2' }}
+          <button type="button" (click)="removerPeca(i)" title="Remover">✖</button>
         </li>
       </ul>
     </fieldset>
@@ -80,10 +83,15 @@
       <li *ngFor="let erro of errosFormulario">{{ erro }}</li>
     </ul>
 
-    <button type="submit">Cadastrar ordem de serviço</button>
+    <button type="submit">{{ modoEdicao ? 'Salvar alterações' : 'Cadastrar ordem de serviço' }}</button>
+    <button *ngIf="modoEdicao" type="button" (click)="cancelarEdicao()">Cancelar edição</button>
   </form>
 
   <div class="lista-os" *ngFor="let ordem of ordensServico">
+    <div class="lista-os-acoes">
+      <button type="button" (click)="editar(ordem)" title="Editar">✏️</button>
+      <button type="button" (click)="excluir(ordem)" title="Excluir">🗑️</button>
+    </div>
     <h2>OS #{{ ordem.id }} - {{ ordem.status }}</h2>
     <p><strong>Cliente:</strong> {{ nomeCliente(ordem.clienteId) }}</p>
     <p><strong>Veículo:</strong> {{ dadosVeiculo(ordem.veiculoId) }}</p>
@@ -93,9 +101,10 @@
     <p><strong>Serviços:</strong></p>
     <ul>
       <li *ngFor="let servico of ordem.servicosExecutados">
-        {{ servico.descricao }} - R$ {{ servico.valor | number: '1.2-2' }} - {{ servico.tempoExecucaoHoras }}h
+        {{ servico.descricao }} - R$ {{ servico.valor | number: '1.2-2' }} - {{ formatarTempo(servico.tempoExecucaoHoras) }}
       </li>
     </ul>
+    <p>Total serviços: <strong>R$ {{ totalServicos(ordem) | number: '1.2-2' }}</strong></p>
 
     <p><strong>Peças aplicadas:</strong></p>
     <ul>
@@ -103,5 +112,8 @@
         {{ peca.descricao }} - {{ peca.quantidade }}x - R$ {{ peca.valorUnitario | number: '1.2-2' }}
       </li>
     </ul>
+    <p>Total peças: <strong>R$ {{ totalPecas(ordem) | number: '1.2-2' }}</strong></p>
+
+    <p><strong>Total geral: R$ {{ totalGeral(ordem) | number: '1.2-2' }}</strong></p>
   </div>
 </section>

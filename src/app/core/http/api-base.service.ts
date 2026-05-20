@@ -23,7 +23,9 @@ export class ApiBaseService {
     return this.http.put<T>(`${this.baseUrl}/${endpoint}/${id}`, payload);
   }
 
-  protected delete(endpoint: string, id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${endpoint}/${id}`);
-  }
+  protected delete(endpoint: string, id: string): Observable<any> {
+  return this.http.delete(`${this.baseUrl}/${endpoint}/${id}`, { 
+    responseType: 'text' 
+  });
+}
 }

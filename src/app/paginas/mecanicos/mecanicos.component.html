@@ -21,7 +21,8 @@
       <li *ngFor="let erro of errosFormulario">{{ erro }}</li>
     </ul>
 
-    <button type="submit">Adicionar mecânico</button>
+    <button type="submit">{{ modoEdicao ? 'Salvar alterações' : 'Adicionar mecânico' }}</button>
+    <button *ngIf="modoEdicao" type="button" (click)="cancelarEdicao()">Cancelar edição</button>
   </form>
 
   <table>
@@ -30,13 +31,18 @@
         <th>Nome</th>
         <th>Especialidade</th>
         <th>Telefone</th>
+        <th>Ações</th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let mecanico of mecanicos">
         <td>{{ mecanico.nome }}</td>
         <td>{{ mecanico.especialidade }}</td>
-        <td>{{ mecanico.telefone }}</td>
+        <td>{{ mecanico.telefone | telefone }}</td>
+        <td>
+          <button type="button" (click)="editar(mecanico)" title="Editar">✏️</button>
+          <button type="button" (click)="excluir(mecanico)" title="Excluir">🗑️</button>
+        </td>
       </tr>
     </tbody>
   </table>

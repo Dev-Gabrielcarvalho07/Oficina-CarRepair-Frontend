@@ -6,16 +6,20 @@ import { somenteDigitos, validarTelefoneBasico } from '../../core/validacoes/cam
 import { Mecanico } from '../../modelos/mecanico';
 import { MecanicosService } from '../../services/dominios/mecanicos.service';
 import { MensagemService } from '../../shared/mensagens/mensagem.service';
+import { TelefonePipe } from '../../shared/pipes/telefone.pipe';
 
 @Component({
   selector: 'app-mecanicos',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TelefonePipe],
   templateUrl: './mecanicos.component.html',
   styleUrl: './mecanicos.component.css'
 })
 export class MecanicosComponent implements OnInit {
   mecanicos: Mecanico[] = [];
   errosFormulario: string[] = [];
+
+  modoEdicao = false;
+  idEditando: string | null = null;
 
   novoMecanico: Omit<Mecanico, 'id'> = {
     nome: '',
@@ -32,6 +36,37 @@ export class MecanicosComponent implements OnInit {
     this.carregarMecanicos();
   }
 
+  editar(mecanico: Mecanico): void {
+    this.modoEdicao = true;
+    this.idEditando = mecanico.id;
+    this.novoMecanico = {
+      nome: mecanico.nome,
+      especialidade: mecanico.especialidade,
+      telefone: mecanico.telefone
+    };
+  }
+
+  cancelarEdicao(): void {
+    this.modoEdicao = false;
+    this.idEditando = null;
+    this.novoMecanico = { nome: '', especialidade: '', telefone: '' };
+    this.errosFormulario = [];
+  }
+
+  excluir(mecanico: Mecanico): void {
+    if (!confirm(`Tem certeza que deseja excluir ${mecanico.nome}?`)) return;
+
+    this.mecanicosService.remover(mecanico.id).subscribe({
+      next: () => {
+        this.mensagemService.sucesso('Mecânico excluído com sucesso.');
+        this.carregarMecanicos();
+      },
+      error: () => {
+        this.mensagemService.erro('Não foi possível excluir o mecânico.');
+      }
+    });
+  }
+
   salvarMecanico(form: NgForm): void {
     this.errosFormulario = this.validarFormulario();
 
@@ -45,10 +80,20 @@ export class MecanicosComponent implements OnInit {
       telefone: somenteDigitos(this.novoMecanico.telefone)
     };
 
-    this.mecanicosService.adicionar(mecanicoParaSalvar).subscribe({
+    const acao = this.modoEdicao && this.idEditando
+      ? this.mecanicosService.atualizar(this.idEditando, mecanicoParaSalvar)
+      : this.mecanicosService.adicionar(mecanicoParaSalvar);
+
+    acao.subscribe({
       next: () => {
-        this.mensagemService.sucesso('Mecânico salvo com sucesso.');
+        this.mensagemService.sucesso(
+          this.modoEdicao ? 'Mecânico atualizado com sucesso.' : 'Mecânico salvo com sucesso.'
+        );
+        this.modoEdicao = false;
+        this.idEditando = null;
         form.resetForm({ nome: '', especialidade: '', telefone: '' });
+        this.novoMecanico = { nome: '', especialidade: '', telefone: '' };
+        this.errosFormulario = [];
         this.carregarMecanicos();
       },
       error: () => {

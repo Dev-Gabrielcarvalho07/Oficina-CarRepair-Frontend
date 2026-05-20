@@ -36,4 +36,16 @@ export class ClientesService extends ApiBaseService {
       catchError((err) => throwError(() => err))
     );
   }
+
+  atualizar(id: string, payload: any): Observable<any> {
+    return this.put<any, any>(this.endpoint, id, payload).pipe(
+      catchError((err) => throwError(() => err))
+    );
+  }
+
+  remover(id: string): Observable<any> {
+    return this.delete(this.endpoint, id).pipe(
+      catchError((err) => throwError(() => err))
+    );
+  }
 }
