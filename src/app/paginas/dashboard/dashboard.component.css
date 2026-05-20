@@ -1,23 +1,38 @@
 .grid {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--spacing-md);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin-top: var(--spacing-xl);
 }
 
 .card {
-  border: 1px solid #d1d5db;
-  border-radius: 0.5rem;
-  padding: 1rem;
-  background: #fff;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+  transition: background var(--transition), transform var(--transition);
+  cursor: default;
+}
+
+.card:hover {
+  background: var(--color-surface-hover);
+  transform: translateY(-2px);
 }
 
 .card h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
 }
 
 .card strong {
   display: block;
-  margin-top: 0.5rem;
-  font-size: 1.8rem;
+  margin-top: var(--spacing-sm);
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  line-height: 1;
 }

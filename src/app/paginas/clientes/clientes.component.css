@@ -1,5 +1,6 @@
 .erros {
   margin: 0;
-  padding-left: 1rem;
-  color: #991b1b;
+  padding-left: var(--spacing-md);
+  color: var(--color-error);
+  font-size: 0.85rem;
 }
